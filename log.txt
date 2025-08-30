@@ -25,3 +25,5 @@
 2025-08-30 18:05:54 DEBUG [55ffiq] Database query executed
 2025-08-30 18:06:07 ERROR [jsrwsg] Backup process initiated
 2025-08-30 18:06:20 ERROR [f31q9] Payment processed
+2025-08-30 23:40:52 INFO [test] Testing real-time log streaming - this should appear instantly!
+2025-08-30 23:45:43 INFO [documentation] Comprehensive docs created - explains async vs threaded approaches
