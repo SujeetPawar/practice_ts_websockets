@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Log Viewer</title>
+    <style>
+        /* Modern, dark theme styling */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #e0e0e0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header section */
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 300;
+            margin-bottom: 10px;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 14px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #4caf50;
+        }
+
+        .status-dot.disconnected {
+            background: #f44336;
+        }
+
+        .status-dot.connecting {
+            background: #ff9800;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Controls section */
+        .controls {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #e0e0e0;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .search-box input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #e0e0e0;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .search-box input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Log container */
+        .log-container {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.4);
+            margin: 20px;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(5px);
+        }
+
+        .log-header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .log-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* Log entry styling */
+        .log-entry {
+            margin-bottom: 4px;
+            padding: 4px 8px;
+            border-radius: 3px;
+            transition: background 0.2s ease;
+            word-wrap: break-word;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .log-entry:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .log-entry.new {
+            background: rgba(76, 175, 80, 0.1);
+            border-left: 3px solid #4caf50;
+        }
+
+        .log-entry.error {
+            background: rgba(244, 67, 54, 0.1);
+            color: #ff9999;
+        }
+
+        .log-entry .timestamp {
+            color: #64b5f6;
+            margin-right: 10px;
+        }
+
+        .log-entry .level {
+            font-weight: bold;
+            margin-right: 10px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+
+        .log-entry .level.INFO {
+            color: #81c784;
+            background: rgba(129, 199, 132, 0.2);
+        }
+
+        .log-entry .level.WARN {
+            color: #ffb74d;
+            background: rgba(255, 183, 77, 0.2);
+        }
+
+        .log-entry .level.ERROR {
+            color: #e57373;
+            background: rgba(229, 115, 115, 0.2);
+        }
+
+        .log-entry .level.DEBUG {
+            color: #9e9e9e;
+            background: rgba(158, 158, 158, 0.2);
+        }
+
+        /* Footer */
+        .footer {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 20px;
+            text-align: center;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Scrollbar styling */
+        .log-content::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .log-content::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .log-content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+        }
+
+        .log-content::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Loading overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            display: none;
+        }
+
+        .loading-overlay.show {
+            display: flex;
+        }
+
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader"></div>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>🔍 Real-Time Log Viewer</h1>
+        <div class="status-bar">
+            <div class="status-indicator">
+                <span class="status-dot disconnected" id="statusDot"></span>
+                <span id="statusText">Disconnected</span>
+            </div>
+            <div class="status-indicator">
+                <span>Lines: <span id="lineCount">0</span></span>
+            </div>
+            <div class="status-indicator">
+                <span>Connected: <span id="connectionTime">--:--:--</span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button id="clearBtn">Clear Logs</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="exportBtn">Export</button>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search logs...">
+        </div>
+        <button id="reconnectBtn" disabled>Reconnect</button>
+    </div>
+
+    <!-- Log container -->
+    <div class="log-container">
+        <div class="log-header">
+            <span id="logInfo">Waiting for connection...</span>
+        </div>
+        <div class="log-content" id="logContent">
+            <!-- Log entries will be added here -->
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <span>WebSocket Log Viewer v1.0 | Press Ctrl+K to search</span>
+    </div>
+
+    <script>
+        /**
+         * WebSocket Log Viewer Client
+         * Connects to WebSocket server and displays real-time log updates
+         */
+        class LogViewer {
+            constructor() {
+                // WebSocket configuration - will be replaced by server
+                this.wsUrl = `ws://localhost:{{WS_PORT}}`;
+                this.ws = null;
+                this.reconnectInterval = null;
+                this.reconnectAttempts = 0;
+                this.maxReconnectAttempts = 10;
+                
+                // State management
+                this.isPaused = false;
+                this.logBuffer = [];
+                this.maxBufferSize = 1000;
+                this.connectionStartTime = null;
+                
+                // DOM elements
+                this.elements = {
+                    statusDot: document.getElementById('statusDot'),
+                    statusText: document.getElementById('statusText'),
+                    lineCount: document.getElementById('lineCount'),
+                    connectionTime: document.getElementById('connectionTime'),
+                    logContent: document.getElementById('logContent'),
+                    logInfo: document.getElementById('logInfo'),
+                    clearBtn: document.getElementById('clearBtn'),
+                    pauseBtn: document.getElementById('pauseBtn'),
+                    exportBtn: document.getElementById('exportBtn'),
+                    searchInput: document.getElementById('searchInput'),
+                    reconnectBtn: document.getElementById('reconnectBtn'),
+                    loadingOverlay: document.getElementById('loadingOverlay')
+                };
+                
+                // Initialize
+                this.init();
+            }
+            
+            /**
+             * Initialize the log viewer
+             */
+            init() {
+                this.connect();
+                this.setupEventListeners();
+                this.startConnectionTimer();
+            }
+            
+            /**
+             * Connect to WebSocket server
+             */
+            connect() {
+                this.updateStatus('connecting', 'Connecting...');
+                this.elements.loadingOverlay.classList.add('show');
+                
+                try {
+                    this.ws = new WebSocket(this.wsUrl);
+                    
+                    this.ws.onopen = () => this.handleOpen();
+                    this.ws.onmessage = (event) => this.handleMessage(event);
+                    this.ws.onerror = (error) => this.handleError(error);
+                    this.ws.onclose = () => this.handleClose();
+                } catch (error) {
+                    console.error('Failed to create WebSocket:', error);
+                    this.handleError(error);
+                }
+            }
+            
+            /**
+             * Handle WebSocket connection open
+             */
+            handleOpen() {
+                console.log('WebSocket connected');
+                this.updateStatus('connected', 'Connected');
+                this.elements.loadingOverlay.classList.remove('show');
+                this.elements.reconnectBtn.disabled = true;
+                this.reconnectAttempts = 0;
+                this.connectionStartTime = new Date();
+                
+                if (this.reconnectInterval) {
+                    clearInterval(this.reconnectInterval);
+                    this.reconnectInterval = null;
+                }
+                
+                this.updateLogInfo('Connected to log stream');
+            }
+            
+            /**
+             * Handle incoming WebSocket messages
+             */
+            handleMessage(event) {
+                try {
+                    const message = JSON.parse(event.data);
+                    
+                    switch (message.type) {
+                        case 'initial':
+                            this.handleInitialData(message.data);
+                            break;
+                        case 'update':
+                            if (!this.isPaused) {
+                                this.addLogEntry(message.data, true);
+                            }
+                            break;
+                        case 'error':
+                            this.addErrorMessage(message.message);
+                            break;
+                        default:
+                            console.log('Unknown message type:', message.type);
+                    }
+                } catch (error) {
+                    console.error('Failed to parse message:', error);
+                }
+            }
+            
+            /**
+             * Handle WebSocket errors
+             */
+            handleError(error) {
+                console.error('WebSocket error:', error);
+                this.updateStatus('disconnected', 'Error');
+                this.elements.loadingOverlay.classList.remove('show');
+                this.addErrorMessage('Connection error occurred');
+            }
+            
+            /**
+             * Handle WebSocket connection close
+             */
+            handleClose() {
+                console.log('WebSocket disconnected');
+                this.updateStatus('disconnected', 'Disconnected');
+                this.elements.loadingOverlay.classList.remove('show');
+                this.elements.reconnectBtn.disabled = false;
+                this.connectionStartTime = null;
+                
+                // Auto-reconnect logic
+                if (this.reconnectAttempts < this.maxReconnectAttempts) {
+                    this.reconnectAttempts++;
+                    const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
+                    
+                    this.updateLogInfo(`Reconnecting in ${delay / 1000}s... (Attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+                    
+                    setTimeout(() => {
+                        this.connect();
+                    }, delay);
+                } else {
+                    this.updateLogInfo('Max reconnection attempts reached. Click Reconnect to try again.');
+                }
+            }
+            
+            /**
+             * Handle initial data load
+             */
+            handleInitialData(lines) {
+                this.elements.logContent.innerHTML = '';
+                this.logBuffer = [];
+                
+                if (Array.isArray(lines)) {
+                    lines.forEach(line => this.addLogEntry(line, false));
+                }
+                
+                this.updateLogInfo(`Loaded ${lines.length} initial log entries`);
+                this.scrollToBottom();
+            }
+            
+            /**
+             * Add a log entry to the display
+             */
+            addLogEntry(logLine, isNew = false) {
+                const entry = this.parseLogEntry(logLine);
+                const entryElement = this.createLogElement(entry, isNew);
+                
+                this.elements.logContent.appendChild(entryElement);
+                this.logBuffer.push(logLine);
+                
+                // Maintain buffer size
+                if (this.logBuffer.length > this.maxBufferSize) {
+                    this.logBuffer.shift();
+                    this.elements.logContent.removeChild(this.elements.logContent.firstChild);
+                }
+                
+                this.updateLineCount();
+                
+                if (isNew && !this.isPaused) {
+                    this.scrollToBottom();
+                }
+            }
+            
+            /**
+             * Parse log entry to extract components
+             */
+            parseLogEntry(logLine) {
+                // Try to parse structured log format
+                const match = logLine.match(/^([\d-\s:]+)\s+(\w+)\s+(.*)$/);
+                
+                if (match) {
+                    return {
+                        timestamp: match[1],
+                        level: match[2],
+                        message: match[3]
+                    };
+                }
+                
+                return {
+                    timestamp: new Date().toISOString().slice(11, 19),
+                    level: 'INFO',
+                    message: logLine
+                };
+            }
+            
+            /**
+             * Create DOM element for log entry
+             */
+            createLogElement(entry, isNew) {
+                const div = document.createElement('div');
+                div.className = `log-entry ${isNew ? 'new' : ''}`;
+                
+                const timestamp = document.createElement('span');
+                timestamp.className = 'timestamp';
+                timestamp.textContent = entry.timestamp;
+                
+                const level = document.createElement('span');
+                level.className = `level ${entry.level}`;
+                level.textContent = entry.level;
+                
+                const message = document.createElement('span');
+                message.textContent = entry.message;
+                
+                div.appendChild(timestamp);
+                div.appendChild(level);
+                div.appendChild(message);
+                
+                // Remove 'new' class after animation
+                if (isNew) {
+                    setTimeout(() => {
+                        div.classList.remove('new');
+                    }, 1000);
+                }
+                
+                return div;
+            }
+            
+            /**
+             * Add error message to log
+             */
+            addErrorMessage(message) {
+                const entry = {
+                    timestamp: new Date().toISOString().slice(11, 19),
+                    level: 'ERROR',
+                    message: message
+                };
+                
+                const entryElement = this.createLogElement(entry, true);
+                entryElement.classList.add('error');
+                
+                this.elements.logContent.appendChild(entryElement);
+                this.scrollToBottom();
+            }
+            
+            /**
+             * Setup event listeners for controls
+             */
+            setupEventListeners() {
+                // Clear button
+                this.elements.clearBtn.addEventListener('click', () => {
+                    this.elements.logContent.innerHTML = '';
+                    this.logBuffer = [];
+                    this.updateLineCount();
+                    this.updateLogInfo('Logs cleared');
+                });
+                
+                // Pause/Resume button
+                this.elements.pauseBtn.addEventListener('click', () => {
+                    this.isPaused = !this.isPaused;
+                    this.elements.pauseBtn.textContent = this.isPaused ? 'Resume' : 'Pause';
+                    this.updateLogInfo(this.isPaused ? 'Updates paused' : 'Updates resumed');
+                });
+                
+                // Export button
+                this.elements.exportBtn.addEventListener('click', () => {
+                    this.exportLogs();
+                });
+                
+                // Search input
+                this.elements.searchInput.addEventListener('input', (e) => {
+                    this.filterLogs(e.target.value);
+                });
+                
+                // Reconnect button
+                this.elements.reconnectBtn.addEventListener('click', () => {
+                    this.reconnectAttempts = 0;
+                    this.connect();
+                });
+                
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => {
+                    // Ctrl+K for search focus
+                    if (e.ctrlKey && e.key === 'k') {
+                        e.preventDefault();
+                        this.elements.searchInput.focus();
+                    }
+                    // Escape to clear search
+                    if (e.key === 'Escape') {
+                        this.elements.searchInput.value = '';
+                        this.filterLogs('');
+                    }
+                });
+            }
+            
+            /**
+             * Filter logs based on search term
+             */
+            filterLogs(searchTerm) {
+                const entries = this.elements.logContent.querySelectorAll('.log-entry');
+                const term = searchTerm.toLowerCase();
+                
+                entries.forEach(entry => {
+                    const text = entry.textContent.toLowerCase();
+                    entry.style.display = text.includes(term) ? '' : 'none';
+                });
+            }
+            
+            /**
+             * Export logs to file
+             */
+            exportLogs() {
+                const content = this.logBuffer.join('\n');
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `logs_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.txt`;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                this.updateLogInfo(`Exported ${this.logBuffer.length} log entries`);
+            }
+            
+            /**
+             * Update connection status display
+             */
+            updateStatus(status, text) {
+                this.elements.statusDot.className = `status-dot ${status}`;
+                this.elements.statusText.textContent = text;
+            }
+            
+            /**
+             * Update log info message
+             */
+            updateLogInfo(message) {
+                this.elements.logInfo.textContent = message;
+            }
+            
+            /**
+             * Update line count display
+             */
+            updateLineCount() {
+                this.elements.lineCount.textContent = this.logBuffer.length;
+            }
+            
+            /**
+             * Scroll to bottom of log content
+             */
+            scrollToBottom() {
+                this.elements.logContent.scrollTop = this.elements.logContent.scrollHeight;
+            }
+            
+            /**
+             * Start connection timer
+             */
+            startConnectionTimer() {
+                setInterval(() => {
+                    if (this.connectionStartTime) {
+                        const elapsed = Date.now() - this.connectionStartTime;
+                        const hours = Math.floor(elapsed / 3600000);
+                        const minutes = Math.floor((elapsed % 3600000) / 60000);
+                        const seconds = Math.floor((elapsed % 60000) / 1000);
+                        
+                        this.elements.connectionTime.textContent = 
+                            `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    } else {
+                        this.elements.connectionTime.textContent = '--:--:--';
+                    }
+                }, 1000);
+            }
+        }
+        
+        // Initialize log viewer when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            new LogViewer();
+        });
+    </script>
+</body>
+</html>

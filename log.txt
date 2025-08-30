@@ -1,0 +1,27 @@
+2024-01-15 10:00:01 INFO Application started successfully
+2024-01-15 10:00:02 INFO Database connection established
+2024-01-15 10:00:03 INFO Loading configuration from config.json
+2024-01-15 10:00:04 DEBUG Cache initialized with max size: 1000MB
+2024-01-15 10:00:05 INFO Server listening on port 3000
+2024-01-15 10:00:06 INFO API routes registered successfully
+2024-01-15 10:00:07 DEBUG Authentication middleware configured
+2024-01-15 10:00:08 INFO WebSocket server started on port 8080
+2024-01-15 10:00:09 INFO Health check endpoint available at /health
+2024-01-15 10:00:10 INFO System initialization complete
+2024-01-15 10:00:11 INFO Accepting connections...
+2024-01-15 10:00:12 DEBUG Memory usage: 125MB / 2048MB
+2024-01-15 10:00:13 INFO User authentication successful for user_123
+2024-01-15 10:00:14 INFO Processing request ID: req_456789
+2024-01-15 10:00:15 DEBUG Request validation passed
+2025-08-30 17:25:55 INFO [qj2b6e] File uploaded: document.pdf
+2025-08-30 17:26:07 WARN [h0insd] Security scan completed
+2025-08-30 17:26:18 DEBUG [ukmafa] Payment processed
+2025-08-30 23:25:28 INFO [test] WebSocket service fixes applied successfully
+2025-08-30 23:34:03 INFO [cleanup] Project cleanup completed successfully - removed unnecessary routes and controllers
+2025-08-30 23:34:10 INFO [websocket] WebSocket service is now clean and optimized
+2025-08-30 18:05:16 INFO [t16j9t] Data synchronization started
+2025-08-30 18:05:29 DEBUG [axqw7] Webhook delivered
+2025-08-30 18:05:42 INFO [2zln1] Data synchronization started
+2025-08-30 18:05:54 DEBUG [55ffiq] Database query executed
+2025-08-30 18:06:07 ERROR [jsrwsg] Backup process initiated
+2025-08-30 18:06:20 ERROR [f31q9] Payment processed
